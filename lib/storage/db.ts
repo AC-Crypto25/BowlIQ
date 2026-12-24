@@ -1,6 +1,5 @@
 /** Results saved in the browser. No videos or still frames are stored. */
 import { type DBSchema, type IDBPDatabase, openDB } from "idb";
-import type { CoachReport } from "../coach/schema";
 import type { Confidence, Setup } from "../types";
 
 export interface Delivery {
@@ -27,7 +26,6 @@ export interface Delivery {
   bounce: { lengthM: number; zone: string } | null;
   turnCm: number | null;
   metrics: Record<string, { value: number | null; unit: string; reason?: string }>;
-  feedback: { mode: "rules" | "ai"; report: CoachReport };
 }
 
 interface Schema extends DBSchema {
@@ -51,7 +49,7 @@ export async function saveDelivery(delivery: Delivery): Promise<void> {
 /** Oldest first. */
 export async function listDeliveries(): Promise<Delivery[]> {
   const all = await (await db()).getAll("deliveries");
-  return all.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  return all.map(({ id, schemaVersion, createdAt, setup, timing, speed, bounce, turnCm, metrics }) => ({ id, schemaVersion, createdAt, setup, timing, speed, bounce, turnCm, metrics })).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
 export async function deleteDelivery(id: string): Promise<void> {

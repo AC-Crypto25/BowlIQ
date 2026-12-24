@@ -22,13 +22,5 @@ export default defineConfig({
     url: "http://localhost:3100",
     timeout: 240_000,
     reuseExistingServer: !process.env.CI,
-    // Placeholder values that only switch the AI coach on. The tests intercept /api/coach.
-    env: {
-      AI_COACH_ENABLED: "true",
-      GEMINI_API_KEY: "test-key",
-      UPSTASH_REDIS_REST_URL: "https://upstash.invalid",
-      UPSTASH_REDIS_REST_TOKEN: "test-token",
-      RATE_LIMIT_SALT: "test-salt",
-    },
   },
 });

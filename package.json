@@ -14,18 +14,14 @@
     "eval": "vitest run --config vitest.eval.config.mts"
   },
   "dependencies": {
-    "@google/genai": "^3.12.0",
     "@mediapipe/tasks-vision": "^1.5.0",
-    "@upstash/ratelimit": "^2.2.4",
-    "@upstash/redis": "^1.41.1",
     "comlink": "^4.4.2",
     "idb": "^8.0.4",
     "mediabunny": "^1.66.8",
     "next": "16.5.3",
     "onnxruntime-web": "^1.31.1",
     "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "zod": "^4.6.7"
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

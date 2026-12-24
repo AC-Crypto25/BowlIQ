@@ -36,16 +36,5 @@ export const LENGTH_ZONES: Record<"pace" | "spin", { yorker: number; full: numbe
   spin: { yorker: 2, full: 3, good: 5 },
 };
 
-export const COACH_LIMITS = {
-  perIpPerDay: 5,
-  sitePerDay: 100,
-  maxRequestBytes: 1024 * 1024,
-  maxFrames: 4,
-  maxFrameBytes: 200 * 1024,
-  maxFrameSide: 512,
-  timeoutMs: 25_000,
-  defaultModel: "gemini-3.8-flash",
-} as const;
-
 /** "motion" until a trained model beats it on held-out real clips (docs/ACCURACY.md). */
 export const BALL_DETECTOR: "motion" | "onnx" = "motion";

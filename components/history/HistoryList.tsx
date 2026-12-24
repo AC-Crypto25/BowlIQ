@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ReportView } from "@/components/results/ReportView";
 import { ZONE_LABELS } from "@/lib/physics/length";
 import type { LengthZone } from "@/lib/config";
 import { deleteAllDeliveries, deleteDelivery, type Delivery, exportJson, lengthConsistency, listDeliveries } from "@/lib/storage/db";
@@ -94,10 +93,6 @@ export function HistoryList() {
             <p className="mt-1">
               <ConfidenceBadge level={d.speed.confidence} />
             </p>
-            <details className="mt-2">
-              <summary className="cursor-pointer py-1">Feedback</summary>
-              <ReportView report={d.feedback.report} mode={d.feedback.mode} />
-            </details>
             <button type="button" className="btn mt-2" onClick={() => remove(d.id)}>
               {confirming === d.id ? "Press again to delete" : "Delete"}
             </button>

@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { faceCircle } from "../../lib/coach/frames";
-import { quickFeedback } from "../../lib/coach/rules";
-import { coachReportSchema } from "../../lib/coach/schema";
 import { findEvents } from "../../lib/pose/events";
-import { computeMetrics, emptyMetrics } from "../../lib/pose/metrics";
+import { computeMetrics } from "../../lib/pose/metrics";
 import { smoothPose } from "../../lib/pose/smoothing";
 import { boundingBox, linkTrack } from "../../lib/pose/tracking";
 import { bodyHeightPx, type Landmark, LM, type PoseFrame } from "../../lib/pose/types";
@@ -115,47 +112,5 @@ describe("delivery events", () => {
     const samples = Array.from({ length: 8 }, (_, i) => [person(500, 100), person(100 + i * 30, 300)]);
     expect(linkTrack(samples, 3, 1)).toEqual(Array(8).fill(1));
     expect(boundingBox(person(0, 50))!.height).toBeCloseTo(50);
-  });
-});
-
-describe("face hiding", () => {
-  const person = stickFigure(0.5);
-  for (let i = 1; i <= 10; i++) person[i] = { x: person[0].x + (i - 5), y: person[0].y + (i % 3), v: 0.9 };
-
-  it("covers every visible face point", () => {
-    person[7] = { x: person[0].x - 14, y: person[0].y, v: 0.9 };
-    person[8] = { x: person[0].x + 14, y: person[0].y, v: 0.9 };
-    const circle = faceCircle(person)!;
-    for (const p of person.slice(0, 9)) expect(Math.hypot(p.x - circle.x, p.y - circle.y)).toBeLessThan(circle.r);
-  });
-
-  it("gives up when the face cannot be located, so the picture is not sent", () => {
-    expect(faceCircle(person.map((p, i) => (i <= 10 ? { ...p, v: 0.1 } : p)))).toBeNull();
-  });
-});
-
-describe("quick feedback", () => {
-  const events = findEvents(frames, "right", unit);
-  const metrics = computeMetrics({ frames, events, arm: "right", view: "side", height: unit });
-
-  it("produces a valid report with at most three priorities and one strength", () => {
-    const report = quickFeedback({ style: "pace", view: "side", metrics, length: { lengthM: 10, zone: "short" } });
-    expect(coachReportSchema.safeParse(report).success).toBe(true);
-    expect(report.priorities.length).toBeLessThanOrEqual(3);
-    expect(report.strengths.length).toBeLessThanOrEqual(1);
-    expect(report.priorities.map((p) => p.title)).toContain("Outside the good length zone");
-  });
-
-  it("never tells a spinner to run in faster", () => {
-    const slow = { ...metrics, slowingIn: { value: 30, unit: "percent" as const } };
-    const report = quickFeedback({ style: "spin", view: "side", metrics: slow, length: null });
-    expect(JSON.stringify(report)).not.toMatch(/faster|run through|speed all the way/i);
-  });
-
-  it("says so when there is too little to go on", () => {
-    const report = quickFeedback({ style: "pace", view: "side", metrics: emptyMetrics("no-bowler"), length: null });
-    expect(report.summary).toContain("too few measurements");
-    expect(report.priorities).toEqual([]);
-    expect(report.cannotTell.length).toBeGreaterThan(5);
   });
 });

@@ -6,7 +6,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { FramePicker } from "@/components/frame-picker/FramePicker";
 import { releaseFrames } from "@/components/frame-picker/useFrame";
 import { type Marks, PitchStep } from "@/components/pitch-marker/PitchStep";
-import { type Chosen, Feedback } from "@/components/results/Feedback";
 import { Measurements } from "@/components/results/Measurements";
 import { Replay } from "@/components/results/Replay";
 import { SpeedReadout } from "@/components/results/SpeedReadout";
@@ -27,12 +26,8 @@ import {
 import { ballAt, computeResult, type FrameChoice, type ResultInput } from "@/lib/analysis/result";
 import { startBallWorker } from "@/lib/analysis/workers";
 import { proposeFrames } from "@/lib/ball/proposals";
-import { captureStills } from "@/lib/coach/frames";
-import { buildCoachInput } from "@/lib/coach/input";
-import type { FrameField } from "@/lib/coach/schema";
 import { ZONE_LABELS } from "@/lib/physics/length";
 import type { Calibration } from "@/lib/physics/pitch";
-import { findEvents } from "@/lib/pose/events";
 import { handPoint } from "@/lib/pose/types";
 import { saveDelivery } from "@/lib/storage/db";
 import type { Setup } from "@/lib/types";
@@ -50,7 +45,7 @@ interface Source {
   reader: VideoReader;
 }
 
-export function AnalyzeFlow({ aiEnabled }: { aiEnabled: boolean }) {
+export function AnalyzeFlow() {
   const [step, setStep] = useState<Step>("upload");
   const [source, setSource] = useState<Source | null>(null);
   const [opening, setOpening] = useState(false);
@@ -63,7 +58,6 @@ export function AnalyzeFlow({ aiEnabled }: { aiEnabled: boolean }) {
   const [calibration, setCalibration] = useState<Calibration | null>(null);
   const [marks, setMarks] = useState<Marks>({});
   const [cameraWarning, setCameraWarning] = useState<string | null>(null);
-  const [chosen, setChosen] = useState<Chosen | null>(null);
   const [saved, setSaved] = useState<"saved" | "failed" | null>(null);
   const session = useRef<ReturnType<typeof createSession> | null>(null);
   const abort = useRef<AbortController | null>(null);
@@ -92,7 +86,6 @@ export function AnalyzeFlow({ aiEnabled }: { aiEnabled: boolean }) {
   }, [step]);
 
   const clearResults = () => {
-    setChosen(null);
     setSaved(null);
   };
 
@@ -246,37 +239,7 @@ export function AnalyzeFlow({ aiEnabled }: { aiEnabled: boolean }) {
     }
   };
 
-  const stills = async () => {
-    const { reader, file } = source!;
-    if (!analysis!.dense.length || !analysis!.height) return [];
-    const dense = analysis!.dense;
-    const position = dense.findIndex((f) => f.frame === frames!.start);
-    const events = findEvents(dense, setup!.arm, analysis!.height, position >= 0 ? position : null);
-    const picks: { field: FrameField; position: number | null }[] = [
-      { field: "bfc", position: events.bfc },
-      { field: "ffc", position: events.ffc },
-      { field: "release", position: events.release },
-      {
-        field: "followThrough",
-        position:
-          events.release === null
-            ? null
-            : dense.findIndex((f) => f.t >= dense[events.release!].t + 0.35),
-      },
-    ];
-    session.current ??= createSession(file);
-    const pose = await session.current.ready();
-    return captureStills(
-      reader,
-      pose,
-      picks.flatMap((p) =>
-        p.position === null || p.position < 0 ? [] : [{ field: p.field, frame: dense[p.position].frame, bowler: dense[p.position] }],
-      ),
-    );
-  };
-
-  const onChosen = async (next: Chosen) => {
-    setChosen(next);
+  const saveResult = async () => {
     if (!result?.speed.ok || !setup || !frames || !record.current) return;
     const speed = result.speed.result;
     try {
@@ -303,7 +266,6 @@ export function AnalyzeFlow({ aiEnabled }: { aiEnabled: boolean }) {
         bounce: result.bounce,
         turnCm: result.turn?.cm ?? null,
         metrics: result.metrics,
-        feedback: next,
       });
       setSaved("saved");
     } catch {
@@ -459,21 +421,14 @@ export function AnalyzeFlow({ aiEnabled }: { aiEnabled: boolean }) {
               dense={analysis.dense} path={analysis.path} />
           </section>
 
-          <Feedback
-            key={`${frames.start}-${frames.end}-${calibration ? "cal" : "none"}`}
-            aiEnabled={aiEnabled}
-            context={{ style: setup.style, view: setup.view, metrics: result.metrics, length: result.bounce }}
-            input={buildCoachInput({
-              setup,
-              speed: result.speed.ok ? { ...result.speed.result, confidence: result.confidence } : null,
-              length: result.bounce,
-              turnCm: result.turn?.cm ?? null,
-              metrics: result.metrics,
-            })}
-            stills={stills}
-            chosen={chosen}
-            onChosen={onChosen}
-          />
+          <section className="panel flex flex-col gap-2">
+            <h2>Delivery observations</h2>
+            <p>Review the replay alongside the measurements below. They describe this delivery, not an ideal action or a training prescription.</p>
+            <p className="text-sm text-muted">Compare recordings taken from the same camera position. A cricket coach can help interpret the results in person.</p>
+            <button type="button" className="btn btn-primary" disabled={!result.speed.ok || saved === "saved"} onClick={saveResult}>
+              Save result
+            </button>
+          </section>
           <p role="status" className="text-sm">
             {saved === "saved" ? (
               <>
@@ -482,7 +437,7 @@ export function AnalyzeFlow({ aiEnabled }: { aiEnabled: boolean }) {
             ) : saved === "failed" ? (
               "This browser would not save the result."
             ) : (
-              "Choose a type of feedback to save this result to your history."
+              "Results can be saved on this device."
             )}
           </p>
 

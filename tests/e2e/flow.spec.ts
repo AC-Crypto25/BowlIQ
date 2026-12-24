@@ -3,17 +3,8 @@ import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { DIR, TRUTH } from "./fixtures";
 
-const report = {
-  summary: "A report from the mocked AI coach.",
-  strengths: [],
-  priorities: [],
-  cannotTell: ["Body position"],
-};
-
 async function enter(page: Page) {
   await page.goto("/analyze");
-  await page.getByLabel("I am 18 or older.").check();
-  await page.getByRole("button", { name: "Continue" }).click();
 }
 
 async function setUp(page: Page, file: string, { view = "Side-on", slow = "No", style = "Pace" } = {}) {
@@ -67,8 +58,7 @@ test("manual frames give the worked example, save it, and send nothing anywhere"
 
   await toResults(page);
   await expect(page.getByText("80.1 mph")).toBeVisible();
-  await page.getByRole("button", { name: "Quick feedback" }).click();
-  await expect(page.getByTestId("report")).toContainText("too few measurements");
+  await page.getByRole("button", { name: "Save result" }).click();
   await expect(page.getByText("Saved to your history")).toBeVisible();
 
   expect(requests.filter((r) => r.method !== "GET")).toEqual([]);
@@ -125,35 +115,9 @@ test("a slow-motion clip is timed from the capture rate and implausible speeds a
   await expect(page.getByText("40 ÷ 240 = 0.1667 s")).toBeVisible();
 });
 
-test("AI coach asks for consent, shows the report, and falls back when limited", async ({ page }) => {
-  let sent = "";
-  let status = 200;
-  await page.route("**/api/coach", async (route) => {
-    sent = route.request().postData() ?? "";
-    await route.fulfill(status === 200 ? { json: { report } } : { status, json: { error: "limit-ip" } });
-  });
-  await setUp(page, "noball.mp4");
-  await chooseFrames(page, 10, 41);
-  await toResults(page);
-
-  await page.getByRole("button", { name: "AI coach" }).click();
-  await expect(page.getByRole("group", { name: "Consent for the AI coach" })).toBeVisible();
-  expect(sent).toBe("");
-  await page.getByRole("button", { name: "Send measurements only" }).click();
-  await expect(page.getByTestId("report")).toContainText("mocked AI coach");
-  expect(sent).toContain('"style":"pace"');
-  expect(sent).not.toContain("noball");
-
-  status = 429;
-  await page.getByRole("button", { name: "AI coach" }).click();
-  await page.getByRole("button", { name: "Send measurements only" }).click();
-  await expect(page.getByText("You have used today's AI reports.")).toBeVisible();
-  await expect(page.getByTestId("report")).toContainText("Quick feedback");
-});
-
-test("the server rejects a request from another origin", async ({ request }) => {
-  const response = await request.post("/api/coach", { headers: { origin: "https://example.com" }, multipart: { metrics: "{}" } });
-  expect(response.status()).toBe(403);
+test("No remote coaching endpoint is exposed", async ({ request }) => {
+  const response = await request.post("/api/coach", { multipart: { metrics: "{}" } });
+  expect([404, 405]).toContain(response.status());
 });
 
 test("rotation metadata is applied before analysis", async ({ page }) => {
@@ -184,6 +148,6 @@ test("fits a 360 px wide phone at every step", async ({ page }) => {
   await page.getByRole("button", { name: "Continue" }).click();
   await fits();
   await page.getByRole("button", { name: "Skip", exact: true }).click();
-  await page.getByRole("button", { name: "Quick feedback" }).click();
+  await page.getByRole("button", { name: "Save result" }).click();
   await fits();
 });

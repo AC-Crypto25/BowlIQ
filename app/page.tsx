@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { AgeGate } from "@/components/ui/AgeGate";
 
 export default function Home() {
   return (
@@ -7,16 +6,14 @@ export default function Home() {
       <section>
         <h1>How fast was that ball?</h1>
         <p className="mt-2 text-muted">
-          Film one delivery on your phone. BowlSense estimates the speed and gives feedback on your run-up, head, arms,
-          release and length. For bowlers aged 18 and over.
+          Film one delivery on your phone. BowlSense estimates the speed and gives movement measurements for your run-up, head, arms,
+          release and length.
         </p>
       </section>
 
-      <AgeGate>
-        <Link href="/analyze" className="btn btn-primary text-lg">
-          Analyse a delivery
-        </Link>
-      </AgeGate>
+      <Link href="/analyze" className="btn btn-primary text-lg">
+        Analyse a delivery
+      </Link>
 
       <section className="panel">
         <h2>How it works</h2>
@@ -25,7 +22,7 @@ export default function Home() {
           <li>Say which arm you bowl with and where the camera was.</li>
           <li>Check the release and arrival frames the app proposes, and correct them if needed.</li>
           <li>Mark the pitch if you want bounce and length.</li>
-          <li>Read your speed, with its range, and your feedback.</li>
+          <li>Read your speed, with its range, and your measurements.</li>
         </ol>
       </section>
 

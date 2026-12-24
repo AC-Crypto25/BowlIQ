@@ -46,26 +46,11 @@ it to the letter was not possible.
 - Turn is shown only for spin, from behind, with a marked pitch and better than low
   automatic confidence.
 
-## Coaching
+## Browser-local observations
 
-- Rule thresholds in `lib/coach/rules.ts` are practical starting values. None has been
-  validated against real bowlers.
-- "Head at release" is measured from the front ankle.
-- Faces are pixelated (Safari has no canvas blur). A picture is dropped if any face in it
-  cannot be located.
-- A result is saved when a type of feedback is chosen.
-- The AI switch is read on each request for the analyse page, so no rebuild is needed.
-
-## Server
-
-- `gemini-3.8-flash` is the default model code from the plan. **It has not been verified**:
-  no API key was available. Run `node scripts/list-models.mjs` first.
-- `$schema`, `minLength` and `maxLength` are removed from the schema sent to Gemini; the
-  reply is still checked against all of them.
-- The visitor's address comes from `x-real-ip` or `x-forwarded-for`. Vercel sets these
-  itself. On another host a visitor could forge them and dodge the per-visitor limit (the
-  site-wide limit still applies).
-- If Upstash is slow or down, the AI coach refuses rather than letting requests through.
+- Measurements describe individual deliveries; they are not training prescriptions.
+- A result is saved when the user presses Save result.
+- No external coaching API is included.
 
 ## Ball model
 

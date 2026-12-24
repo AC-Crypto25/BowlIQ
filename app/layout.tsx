@@ -3,8 +3,8 @@ import Link from "next/link";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "BowlSense: bowling speed and feedback from your phone video", template: "%s · BowlSense" },
-  description: "For cricket bowlers aged 18 and over. Upload a video of one delivery for an estimated speed and feedback.",
+  title: { default: "BowlSense: bowling speed and movement measurements from your phone video", template: "%s · BowlSense" },
+  description: "Analyse one cricket delivery for estimated speed and movement measurements.",
 };
 
 export const viewport: Viewport = { themeColor: "#0f241b" };
@@ -39,7 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
         </main>
         <footer className="mx-auto w-full max-w-3xl px-4 py-6 text-sm text-muted">
-          For adults aged 18 and over only. Speeds are estimates from video, not radar readings.
+          Speeds are estimates from video, not radar readings.
         </footer>
       </body>
     </html>
