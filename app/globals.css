@@ -1,0 +1,110 @@
+@import "tailwindcss";
+
+@theme {
+  --color-pitch: #0f241b;
+  --color-panel: #17352a;
+  --color-line: #3b6a54;
+  --color-cream: #f5f1e6;
+  --color-muted: #bccbbd;
+  --color-ball: #b32134;
+  --color-ball-light: #ff8b95;
+  --color-warn: #f3cb75;
+}
+
+@layer base {
+  body {
+    background: var(--color-pitch);
+    color: var(--color-cream);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  h1 {
+    font-size: 1.75rem;
+    font-weight: 800;
+    line-height: 1.15;
+  }
+  h2 {
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+  h3 {
+    font-weight: 700;
+  }
+  a {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-warn);
+    outline-offset: 2px;
+  }
+  input[type="radio"],
+  input[type="checkbox"],
+  input[type="range"] {
+    accent-color: var(--color-ball-light);
+  }
+}
+
+@layer components {
+  .btn {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    border-radius: 0.6rem;
+    border: 1px solid var(--color-line);
+    background: transparent;
+    padding: 0.5rem 1rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .btn:hover:not(:disabled) {
+    background: #ffffff14;
+  }
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .btn-primary {
+    background: var(--color-ball);
+    border-color: var(--color-ball);
+    color: #fff;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: #c62a3e;
+  }
+  .btn[aria-pressed="true"] {
+    background: var(--color-cream);
+    border-color: var(--color-cream);
+    color: var(--color-pitch);
+  }
+  .panel {
+    border-radius: 0.9rem;
+    border: 1px solid var(--color-line);
+    background: var(--color-panel);
+    padding: 1rem;
+  }
+  .field {
+    min-height: 2.75rem;
+    width: 100%;
+    border-radius: 0.6rem;
+    border: 1px solid var(--color-line);
+    background: var(--color-pitch);
+    padding: 0.5rem 0.75rem;
+  }
+  .notice {
+    border-left: 4px solid var(--color-warn);
+    background: #f3cb751a;
+    border-radius: 0.4rem;
+    padding: 0.6rem 0.8rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,43 +1,114 @@
-# BowlIQ
+# BowlSense
 
-Experimental, privacy-first cricket bowling video analysis. Version 0.1.0.
+A website for adult cricket bowlers. Film one delivery, get an estimated speed with a range,
+and feedback on run-up, head, arms, release and length. BowlSense is a working name.
 
-## Run
+**For people aged 18 and over only.**
 
-No build step, paid API, or backend required. Clone this repository, then:
+| Check the frames | Mark the pitch | Results |
+|---|---|---|
+| ![Choosing the release and arrival frames](docs/screenshots/frames.png) | ![Marking the creases](docs/screenshots/pitch.png) | ![Speed result](docs/screenshots/results.png) |
 
-```sh
-cd BowlIQ
-python3 -m http.server 8000
+*Screenshots use a generated test clip, not real footage.*
+
+## What it does
+
+- Video is analysed in the browser and never uploaded.
+- Proposes the release and arrival frames; you can correct them frame by frame.
+- Shows speed in km/h, mph and m/s, with a range and the working.
+- Optional pitch marking gives distance, bounce, length and (for spin) rough turn.
+- Body outline and 2D measurements.
+- Quick feedback on the device, or an optional AI coach (Gemini) after consent.
+- History saved in the browser, with a trend chart, export and delete.
+
+## Limits
+
+- **Not yet tried on real cricket footage.** See [docs/ACCURACY.md](docs/ACCURACY.md).
+- Not tested on a real phone, or in Safari, Edge or Firefox. Automated tests run in Chromium.
+- The AI coach has been tested only with a stand-in for Gemini.
+- Speed is an average to the batter, so it reads lower than a broadcast speed gun.
+- No spin rate, seam, swing, legality or injury judgements.
+
+## Run it
+
+Needs Node.js 22.12 or newer.
+
+```bash
+npm install
 ```
 
-Open http://localhost:8000 in a modern browser. For a hosted version, deploy these static files to an HTTPS static host. This private repository is not automatically a deployed website. Browser-side inference needs internet access on first use to fetch MediaPipe assets. Video is decoded and processed on-device; the app does not upload videos. Model asset hosts receive ordinary download requests.
-
-## Workflow
-
-1. Upload a supported video no longer than 60 seconds and up to 500 MB (browser codec support varies; H.264 MP4 is recommended).
-2. Set style, bowling arm, capture frame rate, and slowdown factor. For normal speed footage use 1×.
-3. Scrub or step by approximate frame intervals. Mark the release and arrival; optionally mark bounce. Enter the actual estimated horizontal travel distance. Default 18.5 m assumes a standard pitch and approximate release/batter positions; adjust for practice pitches and selected endpoint.
-4. Optional assisted tracking: mark release, pick the visible ball and a vertical target line from a stationary side-on view. Color/motion tracking may lose the ball. Review the proposed crossing before acceptance. This is not a trained ball model and does not automatically find release.
-5. Select Analyze action to run MediaPipe Pose Landmarker (33 landmarks). Review the skeleton and visible-joint observations. Mark release first for event-specific metrics. Pace and spin share core timing and pose measurements; spin RPM, swing, turn and automatic pitch bounce location are not supported.
-6. Save delivery summaries locally or export JSON. Clearing the clip releases the video object URL.
-
-## Physics
-
-For constant-rate footage: n = F2 − F1; t = n / FPS; v = d / t. The browser uses selected video timestamps and adjusts for user-supplied slow-motion playback factor. Approximate frame count is t × capture FPS. km/h = m/s × 3.6; mph = m/s × 2.236936. Example: 31 frames at 60 fps and 18.5 m yields about 128.9 km/h and 80.1 mph. The timing-only range varies travel time by ± one capture frame. Distance calibration, variable frame rates, video editing, camera angle, and ball tracking introduce additional error not reflected in this range. Browser seek timestamps and frame stepping are approximate; results are not radar-equivalent release speeds.
-
-## Scope and limitations
-
-- Browser-local static app with responsive interface. No credentials or uploaded video storage. Local session summaries contain observed metrics and timestamps.
-- The pose model is downloaded from Google/CDN when requested. Its outputs are sampled at up to 15 Hz with a maximum of 240 samples. A side-on full-body view helps pose analysis; a wide view helps ball tracking; separate clips may work better.
-- Pose observations are projected 2D metrics; they are not proof of limb legality, ball spin, injury risk, loading or coaching diagnoses. A qualified coach should interpret technique.
-- The seeded heuristic checks color similarity and frame-to-frame motion. It can confuse similar objects, blur, or occlusion. It aborts when evidence is weak; manually verify all predictions. No fabricated metrics, confidence scores, or model training claims.
-- No fully automatic multi-delivery or release detection yet. Future work: timestamp-accurate demuxing, independently measured calibration clips, labeled cricket-ball training dataset, validated detection, pitch-plane calibration and sport-specific feedback. Use recordings you have permission to process.
-
-## Tests
-
-```sh
-npm test
+```bash
+npm run dev
 ```
 
-Includes physics, invalid input, slow-motion correction, pose geometry, interpolation, and synthetic motion tracking tests. Real cricket footage is required to establish accuracy; no empirical claim is made today.
+Open http://localhost:3000. Everything except the AI coach works without any keys.
+
+## Checks
+
+```bash
+npm run lint && npm run typecheck && npm test
+```
+
+The browser tests also need ffmpeg and Chromium:
+
+```bash
+npx playwright install chromium
+```
+
+```bash
+npm run test:e2e
+```
+
+## AI coach
+
+Copy `.env.example` to `.env.local` and fill it in.
+
+| Variable | Notes |
+|---|---|
+| `AI_COACH_ENABLED` | `true` to switch on |
+| `GEMINI_API_KEY` | From Google AI Studio, on a project with **billing enabled** |
+| `GEMINI_MODEL` | Default `gemini-3.8-flash` (unverified); check with `node scripts/list-models.mjs` |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Required in production |
+| `RATE_LIMIT_SALT` | Any long random string; required in production |
+
+- Billing matters: Google's terms allow content sent to the unpaid tier to be used to
+  improve its products and read by reviewers.
+- The Gemini API must not be used in apps for, or likely to be used by, people under 18. Do
+  not market this site to schools or junior clubs.
+- **Set a budget alert in Google Cloud.** Limits are 5 reports per visitor and 100 across
+  the site per day (`lib/config.ts`).
+
+## Deploy to Vercel
+
+1. Push this repository to GitHub (keep it private until you are ready).
+2. In Vercel, choose **Add New > Project** and import it. The defaults for Next.js work.
+3. Add the variables above under **Settings > Environment Variables**, then redeploy.
+
+Without them the site still deploys, with the AI coach hidden.
+
+## Training a ball model
+
+Optional. See [ml/README.md](ml/README.md).
+
+## Layout
+
+```
+app/          pages and the one API route
+components/   interface
+lib/          timing, physics, pose, ball tracking, coaching, storage
+workers/      pose and ball workers
+ml/           training, export and evaluation
+tests/        unit, browser and real-clip tests
+docs/         decisions, accuracy, screenshots
+```
+
+## Credits
+
+- [Mediabunny](https://mediabunny.dev/) (MPL-2.0)
+- [MediaPipe Pose Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker)
+  and its models, by Google
+- [ONNX Runtime Web](https://onnxruntime.ai/) (MIT)
+- Coaching rules draw on [Worthington et al. 2013](https://dspace.lboro.ac.uk/2134/12151)
+  and a [front-leg mechanics study](https://pmc.ncbi.nlm.nih.gov/articles/PMC12899921/)
+
+MIT licence.
